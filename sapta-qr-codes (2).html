@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAPTA College - Student QR Codes</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --orange: #E07B39;
+            --brown: #7D4E2D;
+            --green: #3DAF7A;
+            --dark-navy: #1a2340;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #fdf6f0, #f3e7db, #e9d5c5);
+            min-height: 100vh;
+            font-family: 'DM Sans', sans-serif;
+            padding: 40px 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        .header h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--dark-navy);
+            margin-bottom: 8px;
+        }
+        .header h1 span { color: var(--orange); }
+        .header p {
+            color: var(--brown);
+            font-size: 15px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: var(--orange);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 10px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(224,123,57,0.4); }
+        .btn.green { background: var(--green); }
+        .btn.green:hover { box-shadow: 0 8px 20px rgba(61,175,122,0.4); }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .qr-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            transition: all 0.25s;
+        }
+        .qr-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 16px 40px rgba(0,0,0,0.12);
+        }
+        .qr-card .student-no {
+            font-size: 10px;
+            color: #999;
+            font-family: 'Courier New', monospace;
+            font-weight: 600;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+        .qr-card .student-name {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--dark-navy);
+            margin-bottom: 16px;
+            line-height: 1.3;
+            min-height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .qr-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+        .qr-wrapper canvas, .qr-wrapper img {
+            border-radius: 8px;
+        }
+        .download-btn {
+            background: var(--dark-navy);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .download-btn:hover { background: var(--orange); }
+        .stats {
+            text-align: center;
+            margin-bottom: 30px;
+            background: var(--green);
+            color: white;
+            padding: 14px;
+            border-radius: 12px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            max-width: 1200px;
+            margin: 0 auto 30px;
+        }
+        @media print {
+            .controls, .stats { display: none; }
+            .qr-card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+            body { background: white; padding: 10px; }
+            .download-btn { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>SAPTA <span>College</span></h1>
+        <p>Student QR Code Directory — 2026</p>
+    </div>
+    <div class="stats" id="stats">⏳ Loading students...</div>
+    <br>
+    <div class="controls">
+        <button class="btn green" onclick="window.print()">🖨️ Print All QR Codes</button>
+        <button class="btn" onclick="downloadAll()">⬇️ Download All</button>
+    </div>
+    <div id="error-msg" style="display:none;text-align:center;color:#c0392b;font-family:'Montserrat',sans-serif;font-weight:700;font-size:15px;margin-bottom:20px;padding:14px;background:#fdecea;border-radius:12px;max-width:1200px;margin:0 auto 20px;"></div>
+    <div class="grid" id="grid"></div>
+
+    <script>
+        const BASE_URL = "https://saptaafrica.github.io/sapta-africa-verification-system/?id=";
+
+        const SHEET_ID = '10wRDjAtFM07GF8x3OzZSDtKPjsroGD0K9IKkd5SI_nY';
+
+        const SHEET_URL =
+        `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=Data&headers=1`;
+        async function loadStudentsFromSheet() {
+
+    try {
+
+        const response = await fetch(SHEET_URL);
+
+        const text = await response.text();
+
+        const json = JSON.parse(
+            text.match(
+                /google\.visualization\.Query\.setResponse\(([\s\S]*)\)/
+            )[1]
+        );
+
+        return json.table.rows.map(row => ({
+            studentNo: row.c[0]?.v || '',
+            studentName: row.c[1]?.v || ''
+        }))
+        .filter(s => s.studentNo && s.studentName);
+
+    } catch (error) {
+
+        console.error(error);
+
+        const errDiv = document.getElementById("error-msg"); errDiv.style.display = "block"; errDiv.innerHTML = "❌ Failed to load students. Check sheet is public. Error: " + error.message; document.getElementById("stats").innerHTML = "Error loading data";
+
+        return [];
+    }
+}
+        const grid = document.getElementById('grid');
+
+        async function generateQRCodes() {
+
+    const students = await loadStudentsFromSheet();
+
+    document.getElementById('stats').innerHTML =
+        `${students.length} Student QR Codes Generated`;
+
+    students.forEach((s, i) => {
+
+        const url = BASE_URL + encodeURIComponent(s.studentNo);
+
+        const card = document.createElement('div');
+
+        card.className = 'qr-card';
+
+        card.innerHTML = `
+            <div class="student-no">${s.studentNo}</div>
+            <div class="student-name">${s.studentName}</div>
+            <div class="qr-wrapper" id="qr-${i}"></div>
+            <button class="download-btn"
+                onclick="downloadQR(${i}, '${s.studentNo.replace(/\//g,'-')}')">
+                ⬇️ Download
+            </button>
+        `;
+
+        grid.appendChild(card);
+
+        new QRCode(document.getElementById(`qr-${i}`), {
+            text: url,
+            width: 160,
+            height: 160,
+            colorDark: "#1a2340",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.H
+        });
+
+    });
+
+    window.students = students;
+}
+        function downloadQR(index, filename) {
+            const wrapper = document.getElementById(`qr-${index}`);
+            const studentNo = window.students[index].studentNo;
+            const studentName = window.students[index].studentName;
+
+            // Get the QR image source
+            let qrSrc = null;
+            const qrCanvas = wrapper.querySelector('canvas');
+            const qrImg = wrapper.querySelector('img');
+            if (qrCanvas) {
+                qrSrc = qrCanvas.toDataURL('image/png');
+            } else if (qrImg) {
+                qrSrc = qrImg.src;
+            } else {
+                alert('QR code not ready yet.');
+                return;
+            }
+
+            const img = new Image();
+            img.onload = function () {
+                // Card dimensions (matches the reference image proportions)
+                const cardW = 420;
+                const cardH = 520;
+                const padding = 30;
+                const qrSize = 300;
+
+                const offscreen = document.createElement('canvas');
+                offscreen.width = cardW;
+                offscreen.height = cardH;
+                const ctx = offscreen.getContext('2d');
+
+                // White background with subtle rounded feel (sharp corners for PNG)
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, cardW, cardH);
+
+                // Thin light border
+                ctx.strokeStyle = '#e0e0e0';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(0, 0, cardW, cardH);
+
+                // Draw QR code centered
+                const qrX = (cardW - qrSize) / 2;
+                const qrY = padding + 10;
+                ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
+
+                // Admission number — small, gray, monospace
+                ctx.font = '500 22px "Courier New", monospace';
+                ctx.fillStyle = '#999999';
+                ctx.textAlign = 'center';
+                ctx.fillText(studentNo, cardW / 2, qrY + qrSize + 46);
+
+                // Student name — bold, dark navy, larger
+                ctx.font = 'bold 30px "Montserrat", "Arial", sans-serif';
+                ctx.fillStyle = '#1a2340';
+                ctx.textAlign = 'center';
+
+                // Handle long names with word wrap
+                const maxWidth = cardW - padding * 2;
+                const words = studentName.split(' ');
+                let line = '';
+                const lines = [];
+                for (const word of words) {
+                    const test = line ? line + ' ' + word : word;
+                    if (ctx.measureText(test).width > maxWidth && line) {
+                        lines.push(line);
+                        line = word;
+                    } else {
+                        line = test;
+                    }
+                }
+                lines.push(line);
+
+                const lineHeight = 36;
+                const nameStartY = qrY + qrSize + 90;
+                lines.forEach((l, i) => {
+                    ctx.fillText(l, cardW / 2, nameStartY + i * lineHeight);
+                });
+
+                // Download
+                const a = document.createElement('a');
+                a.download = `QR-${filename}.png`;
+                a.href = offscreen.toDataURL('image/png');
+                a.click();
+            };
+            img.src = qrSrc;
+        }
+
+        function downloadAll() {
+
+    if (!window.students) return;
+
+    window.students.forEach((s, i) => {
+
+        setTimeout(() => {
+
+            downloadQR(
+                i,
+                s.studentNo.replace(/\//g, '-')
+            );
+
+        }, i * 300);
+
+    });
+
+}
+        generateQRCodes();
+    </script>
+</body>
+</html>
