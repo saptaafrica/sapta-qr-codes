@@ -257,10 +257,10 @@
             const img = new Image();
             img.onload = function () {
                 // Card dimensions (matches the reference image proportions)
-                const cardW = 420;
-                const cardH = 520;
-                const padding = 30;
-                const qrSize = 300;
+                const cardW = 280;
+                const cardH = 340;
+                const padding = 16;
+                const qrSize = 200;
 
                 const offscreen = document.createElement('canvas');
                 offscreen.width = cardW;
@@ -282,13 +282,13 @@
                 ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
 
                 // Admission number — small, gray, monospace
-                ctx.font = '500 22px "Courier New", monospace';
+                ctx.font = '500 14px "Courier New", monospace';
                 ctx.fillStyle = '#999999';
                 ctx.textAlign = 'center';
-                ctx.fillText(studentNo, cardW / 2, qrY + qrSize + 46);
+                ctx.fillText(studentNo, cardW / 2, qrY + qrSize + 28);
 
                 // Student name — bold, dark navy, larger
-                ctx.font = 'bold 30px "Montserrat", "Arial", sans-serif';
+                ctx.font = 'bold 18px "Montserrat", "Arial", sans-serif';
                 ctx.fillStyle = '#1a2340';
                 ctx.textAlign = 'center';
 
@@ -308,8 +308,8 @@
                 }
                 lines.push(line);
 
-                const lineHeight = 36;
-                const nameStartY = qrY + qrSize + 90;
+                const lineHeight = 22;
+                const nameStartY = qrY + qrSize + 54;
                 lines.forEach((l, i) => {
                     ctx.fillText(l, cardW / 2, nameStartY + i * lineHeight);
                 });
