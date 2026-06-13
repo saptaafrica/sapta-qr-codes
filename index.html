@@ -149,13 +149,12 @@
         <h1>SAPTA <span>College</span></h1>
         <p>Student QR Code Directory — 2026</p>
     </div>
-    <div class="stats" id="stats">⏳ Loading students...</div>
+    <div class="stats"> Student QR Codes Generated</div>
     <br>
     <div class="controls">
         <button class="btn green" onclick="window.print()">🖨️ Print All QR Codes</button>
         <button class="btn" onclick="downloadAll()">⬇️ Download All</button>
     </div>
-    <div id="error-msg" style="display:none;text-align:center;color:#c0392b;font-family:'Montserrat',sans-serif;font-weight:700;font-size:15px;margin-bottom:20px;padding:14px;background:#fdecea;border-radius:12px;max-width:1200px;margin:0 auto 20px;"></div>
     <div class="grid" id="grid"></div>
 
     <script>
@@ -189,7 +188,7 @@
 
         console.error(error);
 
-        const errDiv = document.getElementById("error-msg"); errDiv.style.display = "block"; errDiv.innerHTML = "❌ Failed to load students. Check sheet is public. Error: " + error.message; document.getElementById("stats").innerHTML = "Error loading data";
+        alert("Failed to load students from Google Sheet.");
 
         return [];
     }
@@ -200,7 +199,7 @@
 
     const students = await loadStudentsFromSheet();
 
-    document.getElementById('stats').innerHTML =
+    document.querySelector('.stats').innerHTML =
         `${students.length} Student QR Codes Generated`;
 
     students.forEach((s, i) => {
@@ -238,89 +237,82 @@
 }
         function downloadQR(index, filename) {
             const wrapper = document.getElementById(`qr-${index}`);
-            const studentNo = window.students[index].studentNo;
-            const studentName = window.students[index].studentName;
-
-            // Get the QR image source
-            let qrSrc = null;
             const qrCanvas = wrapper.querySelector('canvas');
             const qrImg = wrapper.querySelector('img');
-            if (qrCanvas) {
-                qrSrc = qrCanvas.toDataURL('image/png');
-            } else if (qrImg) {
-                qrSrc = qrImg.src;
-            } else {
-                alert('QR code not ready yet.');
-                return;
-            }
+            const student = window.students[index];
 
-            const img = new Image();
-            img.onload = function () {
-                // Card dimensions (matches the reference image proportions)
-                const cardW = 280;
-                const cardH = 340;
-                const padding = 16;
-                const qrSize = 200;
+            const cardW = 280;
+            const cardH = 320;
+            const qrSize = 200;
 
-                const offscreen = document.createElement('canvas');
-                offscreen.width = cardW;
-                offscreen.height = cardH;
-                const ctx = offscreen.getContext('2d');
+            const cardCanvas = document.createElement('canvas');
+            cardCanvas.width = cardW;
+            cardCanvas.height = cardH;
+            const ctx = cardCanvas.getContext('2d');
 
-                // White background with subtle rounded feel (sharp corners for PNG)
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, cardW, cardH);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, cardW, cardH);
 
-                // Thin light border
-                ctx.strokeStyle = '#e0e0e0';
-                ctx.lineWidth = 1.5;
-                ctx.strokeRect(0, 0, cardW, cardH);
+            ctx.fillStyle = '#999999';
+            ctx.font = '600 12px "Courier New", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(student.studentNo, cardW / 2, 30);
 
-                // Draw QR code centered
-                const qrX = (cardW - qrSize) / 2;
-                const qrY = padding + 10;
-                ctx.drawImage(img, qrX, qrY, qrSize, qrSize);
+            ctx.fillStyle = '#1a2340';
+            ctx.font = '700 16px Montserrat, sans-serif';
+            wrapText(ctx, student.studentName, cardW / 2, 55, cardW - 30, 20);
 
-                // Admission number — small, gray, monospace
-                ctx.font = '500 14px "Courier New", monospace';
-                ctx.fillStyle = '#999999';
-                ctx.textAlign = 'center';
-                ctx.fillText(studentNo, cardW / 2, qrY + qrSize + 28);
-
-                // Student name — bold, dark navy, larger
-                ctx.font = 'bold 18px "Montserrat", "Arial", sans-serif';
-                ctx.fillStyle = '#1a2340';
-                ctx.textAlign = 'center';
-
-                // Handle long names with word wrap
-                const maxWidth = cardW - padding * 2;
-                const words = studentName.split(' ');
-                let line = '';
-                const lines = [];
-                for (const word of words) {
-                    const test = line ? line + ' ' + word : word;
-                    if (ctx.measureText(test).width > maxWidth && line) {
-                        lines.push(line);
-                        line = word;
-                    } else {
-                        line = test;
-                    }
+            const qrX = (cardW - qrSize) / 2;
+            const qrY = 90;
+            const drawAndDownload = (source) => {
+                ctx.drawImage(source, qrX, qrY, qrSize, qrSize);
+                try {
+                    const a = document.createElement('a');
+                    a.download = `QR-${filename}.png`;
+                    a.href = cardCanvas.toDataURL('image/png');
+                    a.click();
+                } catch (err) {
+                    console.error('toDataURL failed:', err);
+                    alert('Download failed: ' + err.message);
                 }
-                lines.push(line);
-
-                const lineHeight = 22;
-                const nameStartY = qrY + qrSize + 54;
-                lines.forEach((l, i) => {
-                    ctx.fillText(l, cardW / 2, nameStartY + i * lineHeight);
-                });
-
-                // Download
-                const a = document.createElement('a');
-                a.download = `QR-${filename}.png`;
-                a.href = offscreen.toDataURL('image/png');
-                a.click();
             };
-            img.src = qrSrc;
+
+            if (qrCanvas) {
+                drawAndDownload(qrCanvas);
+            } else if (qrImg) {
+                if (qrImg.complete && qrImg.naturalWidth > 0) {
+                    drawAndDownload(qrImg);
+                } else {
+                    const tmp = new Image();
+                    tmp.crossOrigin = 'anonymous';
+                    tmp.onload = () => drawAndDownload(tmp);
+                    tmp.src = qrImg.src;
+                }
+            } else {
+                console.error('No QR canvas or image found for index', index);
+            }
+        }
+
+        function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
+            const lines = [];
+            for (let n = 0; n < words.length; n++) {
+                const testLine = line + words[n] + ' ';
+                if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+                    lines.push(line.trim());
+                    line = words[n] + ' ';
+                } else {
+                    line = testLine;
+                }
+            }
+            lines.push(line.trim());
+
+            const totalHeight = lines.length * lineHeight;
+            const startY = y - (totalHeight - lineHeight) / 2;
+            lines.forEach((l, i) => {
+                ctx.fillText(l, x, startY + i * lineHeight);
+            });
         }
 
         function downloadAll() {
@@ -344,4 +336,6 @@
         generateQRCodes();
     </script>
 </body>
+</html>
+
 </html>
