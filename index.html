@@ -236,85 +236,44 @@
     window.students = students;
 }
         function downloadQR(index, filename) {
-            const wrapper = document.getElementById(`qr-${index}`);
-            const qrCanvas = wrapper.querySelector('canvas');
-            const qrImg = wrapper.querySelector('img');
-            const student = window.students[index];
 
-            const cardW = 280;
-            const cardH = 320;
-            const qrSize = 200;
+    const student = window.students[index];
 
-            const cardCanvas = document.createElement('canvas');
-            cardCanvas.width = cardW;
-            cardCanvas.height = cardH;
-            const ctx = cardCanvas.getContext('2d');
+    const wrapper = document.getElementById(`qr-${index}`);
+    const qrCanvas = wrapper.querySelector('canvas');
 
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, cardW, cardH);
+    if (!qrCanvas) return;
 
-            ctx.fillStyle = '#999999';
-            ctx.font = '600 12px "Courier New", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(student.studentNo, cardW / 2, 30);
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
 
-            ctx.fillStyle = '#1a2340';
-            ctx.font = '700 16px Montserrat, sans-serif';
-            wrapText(ctx, student.studentName, cardW / 2, 55, cardW - 30, 20);
+    canvas.width = 220;
+    canvas.height = 260;
 
-            const qrX = (cardW - qrSize) / 2;
-            const qrY = 90;
-            const drawAndDownload = (source) => {
-                ctx.drawImage(source, qrX, qrY, qrSize, qrSize);
-                try {
-                    const a = document.createElement('a');
-                    a.download = `QR-${filename}.png`;
-                    a.href = cardCanvas.toDataURL('image/png');
-                    a.click();
-                } catch (err) {
-                    console.error('toDataURL failed:', err);
-                    alert('Download failed: ' + err.message);
-                }
-            };
+    // White background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            if (qrCanvas) {
-                drawAndDownload(qrCanvas);
-            } else if (qrImg) {
-                if (qrImg.complete && qrImg.naturalWidth > 0) {
-                    drawAndDownload(qrImg);
-                } else {
-                    const tmp = new Image();
-                    tmp.crossOrigin = 'anonymous';
-                    tmp.onload = () => drawAndDownload(tmp);
-                    tmp.src = qrImg.src;
-                }
-            } else {
-                console.error('No QR canvas or image found for index', index);
-            }
-        }
+    // Draw QR Code
+    ctx.drawImage(qrCanvas, 30, 10, 160, 160);
 
-        function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
-            const words = text.split(' ');
-            let line = '';
-            const lines = [];
-            for (let n = 0; n < words.length; n++) {
-                const testLine = line + words[n] + ' ';
-                if (ctx.measureText(testLine).width > maxWidth && n > 0) {
-                    lines.push(line.trim());
-                    line = words[n] + ' ';
-                } else {
-                    line = testLine;
-                }
-            }
-            lines.push(line.trim());
+    // Student Number
+    ctx.fillStyle = '#8a8a8a';
+    ctx.font = '12px Century';
+    ctx.textAlign = 'center';
+    ctx.fillText(student.studentNo, canvas.width / 2, 205);
 
-            const totalHeight = lines.length * lineHeight;
-            const startY = y - (totalHeight - lineHeight) / 2;
-            lines.forEach((l, i) => {
-                ctx.fillText(l, x, startY + i * lineHeight);
-            });
-        }
-
+    // Student Name
+    ctx.fillStyle = '#1a2340';
+    ctx.font = 'bold 18px Century';
+    ctx.fillText(student.studentName, canvas.width / 2, 235);
+    // Download
+    const a = document.createElement('a');
+    a.download = `QR-${filename}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+}
+               
         function downloadAll() {
 
     if (!window.students) return;
@@ -336,6 +295,4 @@
         generateQRCodes();
     </script>
 </body>
-</html>
-
 </html>
